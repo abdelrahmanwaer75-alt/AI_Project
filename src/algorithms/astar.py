@@ -1,8 +1,8 @@
 """A* Search implemented manually with heapq."""
 import heapq
-from performance import start_timer, elapsed_ms, make_result
-from path_utils import reconstruct_path
-from heuristic import heuristic, heuristic_is_safe
+from core.performance import start_timer, elapsed_ms, make_result
+from core.path_utils import reconstruct_path
+from algorithms.heuristic import heuristic, heuristic_is_safe
 
 
 def a_star_search(graph, stations, start, goal):

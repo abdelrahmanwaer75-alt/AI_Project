@@ -1,9 +1,9 @@
 """Command-line application: PowerBank Intelligent Route Finder."""
-from graph import load_data, build_graph, get_available_stations, display_name
-from ucs import uniform_cost_search
-from astar import a_star_search
-from validation import read_station, validate_graph
-from path_utils import format_route
+from algorithms.ucs import uniform_cost_search
+from algorithms.astar import a_star_search
+from core.graph import load_data, build_graph, get_available_stations, display_name
+from core.validation import read_station, validate_graph
+from core.path_utils import format_route
 
 
 def display_stations(stations):

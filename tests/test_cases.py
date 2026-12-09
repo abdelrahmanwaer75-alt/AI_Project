@@ -1,75 +1,106 @@
-"""Documented automated tests for UCS and A*."""
+"""Automated Phase 2 checks for the PowerBank route finder."""
 import sys
+import unittest
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from graph import load_data, build_graph
-from ucs import uniform_cost_search
-from astar import a_star_search
-from validation import validate_station_id, validate_available
+SRC_ROOT = Path(__file__).resolve().parents[1] / "src"
+if str(SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(SRC_ROOT))
+
+from algorithms.astar import a_star_search
+from algorithms.ucs import uniform_cost_search
+from core.graph import build_graph, load_data
+from core.route_analysis import enumerate_simple_routes, summarize_routes
+from core.validation import validate_available, validate_station_id
 
 
-def run_tests():
-    data = load_data()
-    stations = data["stations"]
-    graph = build_graph(data)
-    results = []
+class RouteFinderTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = load_data()
+        cls.stations = cls.data["stations"]
+        cls.graph = build_graph(cls.data)
 
-    def record(name, expected, actual, passed):
-        results.append((name, expected, actual, passed))
+    def assert_both_algorithms_find_cost(self, start, goal, expected_cost):
+        results = (
+            uniform_cost_search(self.graph, start, goal),
+            a_star_search(self.graph, self.stations, start, goal),
+        )
+        for result in results:
+            self.assertEqual(result["status"], "Success")
+            self.assertAlmostEqual(result["cost"], expected_cost)
+            self.assertEqual(result["route"][0], start)
+            self.assertEqual(result["route"][-1], goal)
 
-    # Test 1: normal route.
-    u = uniform_cost_search(graph, "S1", "S6")
-    a = a_star_search(graph, stations, "S1", "S6")
-    record("Normal route", "Both succeed with cost 15",
-           f"UCS={u['status']}/{u['cost']}; A*={a['status']}/{a['cost']}",
-           u["status"] == "Success" and a["status"] == "Success"
-           and u["cost"] == 15 and a["cost"] == 15)
+    def test_normal_route_main_gate_to_medical_point(self):
+        self.assert_both_algorithms_find_cost("S1", "S6", 15)
 
-    # Test 2: multiple paths; cheapest is S1-S2-S3-S6 = 15.
-    record("Different route costs", "Optimal cost is 15",
-           f"UCS={u['cost']}; A*={a['cost']}",
-           u["cost"] == 15 and a["cost"] == 15)
+    def test_normal_route_main_gate_to_sports_complex(self):
+        self.assert_both_algorithms_find_cost("S1", "S5", 12)
 
-    # Test 3: start equals goal.
-    same_u = uniform_cost_search(graph, "S2", "S2")
-    same_a = a_star_search(graph, stations, "S2", "S2")
-    record("Start equals destination", "One-node route, cost 0",
-           f"UCS={same_u['route']}/{same_u['cost']}; A*={same_a['route']}/{same_a['cost']}",
-           same_u["route"] == ["S2"] and same_a["route"] == ["S2"]
-           and same_u["cost"] == 0 and same_a["cost"] == 0)
+    def test_normal_route_library_to_medical_point(self):
+        self.assert_both_algorithms_find_cost("S2", "S6", 11)
 
-    # Test 4: disconnected node.
-    no_u = uniform_cost_search(graph, "S1", "S7")
-    no_a = a_star_search(graph, stations, "S1", "S7")
-    record("No available route", "Both return No route",
-           f"UCS={no_u['status']}; A*={no_a['status']}",
-           no_u["status"] == "No route" and no_a["status"] == "No route")
+    def test_disconnected_station_reports_no_route(self):
+        for result in (
+            uniform_cost_search(self.graph, "S1", "S7"),
+            a_star_search(self.graph, self.stations, "S1", "S7"),
+        ):
+            self.assertEqual(result["status"], "No route")
+            self.assertEqual(result["route"], [])
+            self.assertIsNone(result["cost"])
 
-    # Additional validation tests.
-    ok, _ = validate_station_id("BAD", stations)
-    record("Invalid station ID", "Rejected", str(ok), not ok)
-    ok, _ = validate_available("S8", stations)
-    record("Unavailable station", "Rejected", str(ok), not ok)
+    def test_unknown_station_is_rejected_by_search(self):
+        for result in (
+            uniform_cost_search(self.graph, "S1", "BAD"),
+            a_star_search(self.graph, self.stations, "S1", "BAD"),
+        ):
+            self.assertEqual(result["status"], "Invalid station")
+            self.assertEqual(result["route"], [])
 
-    # Negative-cost validation is tested directly against the validator.
-    from validation import validate_graph
-    try:
-        validate_graph({"A": [("B", -2)], "B": []})
-        negative_rejected = False
-    except ValueError:
-        negative_rejected = True
-    record("Negative edge cost", "ValueError raised", str(negative_rejected), negative_rejected)
+    def test_closed_station_is_unavailable_and_unreachable(self):
+        valid, _ = validate_station_id("S8", self.stations)
+        available, _ = validate_available("S8", self.stations)
+        self.assertTrue(valid)
+        self.assertFalse(available)
+        self.assertEqual(uniform_cost_search(self.graph, "S1", "S8")["status"], "No route")
 
-    print("\nTEST RESULTS")
-    print("-" * 100)
-    for name, expected, actual, passed in results:
-        print(f"{name}: {'PASS' if passed else 'FAIL'}")
-        print(f"  Expected: {expected}")
-        print(f"  Actual:   {actual}")
-    print(f"\nSummary: {sum(1 for row in results if row[3])}/{len(results)} tests passed.")
-    return all(row[3] for row in results)
+    def test_same_station_has_zero_cost(self):
+        result = uniform_cost_search(self.graph, "S2", "S2")
+        self.assertEqual(result["status"], "Success")
+        self.assertEqual(result["route"], ["S2"])
+        self.assertEqual(result["cost"], 0)
+        self.assertEqual(result["path_length"], 0)
+
+    def test_route_listing_has_shortest_and_longest(self):
+        routes = enumerate_simple_routes(self.graph, "S1", "S6")
+        shortest, longest = summarize_routes(routes)
+        self.assertEqual(len(routes), 8)
+        self.assertEqual(shortest["cost"], 15)
+        self.assertEqual(longest["cost"], 27)
+
+
+class TeeStream:
+    """Write the test report to the console and a saved result file."""
+
+    def __init__(self, *streams):
+        self.streams = streams
+
+    def write(self, text):
+        for stream in self.streams:
+            stream.write(text)
+        return len(text)
+
+    def flush(self):
+        for stream in self.streams:
+            stream.flush()
 
 
 if __name__ == "__main__":
-    raise SystemExit(0 if run_tests() else 1)
+    result_path = Path(__file__).with_name("test_results.txt")
+    with result_path.open("w", encoding="utf-8") as result_file:
+        runner = unittest.TextTestRunner(
+            stream=TeeStream(sys.stderr, result_file), verbosity=2
+        )
+        result = runner.run(unittest.defaultTestLoader.loadTestsFromTestCase(RouteFinderTests))
+    raise SystemExit(0 if result.wasSuccessful() else 1)

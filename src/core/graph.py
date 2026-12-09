@@ -6,7 +6,7 @@ from pathlib import Path
 def load_data(file_path=None):
     """Load station and connection data from JSON."""
     if file_path is None:
-        file_path = Path(__file__).parent / "data" / "stations.json"
+        file_path = Path(__file__).resolve().parents[2] / "data" / "stations.json"
     with open(file_path, "r", encoding="utf-8") as file:
         return json.load(file)
 

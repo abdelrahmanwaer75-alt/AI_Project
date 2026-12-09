@@ -1,7 +1,7 @@
 """Uniform Cost Search implemented manually with heapq."""
 import heapq
-from performance import start_timer, elapsed_ms, make_result
-from path_utils import reconstruct_path
+from core.performance import start_timer, elapsed_ms, make_result
+from core.path_utils import reconstruct_path
 
 
 def uniform_cost_search(graph, start, goal):

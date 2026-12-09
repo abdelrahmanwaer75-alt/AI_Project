@@ -11,7 +11,7 @@ A route-search system that models PowerBank stations as a weighted graph and com
 Open a terminal in this project folder and run:
 
 ```bash
-python gui.py
+python src/gui.py
 ```
 
 The GUI displays the station network as a graph. Choose start and destination from the lists or click two stations on the graph. It enumerates every loop-free route between them, displays paths using station IDs (for example, `S1 -> S2 -> S6`), identifies the shortest and longest costs, and lists the alternatives in the **All routes** tab. Selecting a route highlights it on the graph. The **Algorithm comparison** tab reports UCS/A* status, path cost, expanded and generated nodes, path length, and runtime.
@@ -19,7 +19,7 @@ The GUI displays the station network as a graph. Choose start and destination fr
 To use the command-line interface instead, run:
 
 ```bash
-python main.py
+python src/main.py
 ```
 
 Choose a menu option. Station IDs are S1 through S8. S8 is intentionally unavailable; S7 is disconnected for no-route testing.
@@ -29,19 +29,21 @@ Choose a menu option. Station IDs are S1 through S8. S8 is intentionally unavail
 python tests/test_cases.py
 ```
 
+The automated suite covers three normal route queries with both UCS and A*,
+the disconnected station, an unknown station ID, an unavailable station,
+a same-station query, and shortest/longest simple-route summaries.
+
 ## Project files
-- `main.py`: interactive menu and output
-- `gui.py`: Tkinter graphical interface
-- `route_analysis.py`: simple-route enumeration and shortest/longest summaries
-- `graph.py`: JSON loading and adjacency-list construction
-- `ucs.py`: UCS algorithm
-- `astar.py`: A* algorithm
-- `heuristic.py`: Euclidean heuristic and admissibility check
-- `path_utils.py`: route reconstruction and formatting
-- `performance.py`: execution-time and metric helpers
-- `validation.py`: station and graph validation
+- `src/algorithms/`: UCS, A*, and heuristic modules
+- `src/core/`: graph and JSON loading, validation, route analysis, path helpers, and performance metrics
+- `src/interfaces/`: Tkinter GUI and command-line application logic
+- `src/gui.py`, `src/main.py`: application entry points
 - `data/stations.json`: sample station network
-- `tests/test_cases.py`: documented tests
+- `tests/test_cases.py`: automated Phase 2 test suite
+- `tests/test_results.txt`: latest saved test run
+- `PHASE2_REPORT.docx`: Phase 2 implementation and verification report
+
+All Python source code is grouped under `src/`. Its `algorithms`, `core`, and `interfaces` packages separate the project by responsibility.
 
 ## Graph and costs
 Each connection has a numeric travel cost. A connection is two-way unless `one_way` is true. Connections marked `available: false` are omitted from the usable graph. Station availability is checked before a search is launched from either interface.

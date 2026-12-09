@@ -2,11 +2,11 @@
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from astar import a_star_search
-from graph import build_graph, display_name, load_data
-from route_analysis import enumerate_simple_routes, summarize_routes
-from ucs import uniform_cost_search
-from validation import validate_graph
+from algorithms.astar import a_star_search
+from algorithms.ucs import uniform_cost_search
+from core.graph import build_graph, display_name, load_data
+from core.route_analysis import enumerate_simple_routes, summarize_routes
+from core.validation import validate_graph
 
 
 COLORS = {
@@ -97,19 +97,7 @@ class PowerBankApp:
             header, text="POWERBANK ROUTE FINDER", bg=COLORS["background"],
             fg=COLORS["accent"], font=("Segoe UI", 10, "bold"),
         ).grid(row=0, column=0, sticky="w")
-        tk.Label(
-            header, text="Compare every route across the station network",
-            bg=COLORS["background"], fg=COLORS["text"],
-            font=("Segoe UI", 21, "bold"),
-        ).grid(row=1, column=0, sticky="w", pady=(4, 2))
-        tk.Label(
-            header, text="Review all possible paths, then compare the shortest and longest.",
-            bg=COLORS["background"], fg=COLORS["muted"], font=("Segoe UI", 10),
-        ).grid(row=2, column=0, sticky="w")
-        tk.Label(
-            header, text="AI SEARCH  /  AIE111", bg=COLORS["panel"], fg=COLORS["blue"],
-            font=("Segoe UI", 9, "bold"), padx=12, pady=8,
-        ).grid(row=0, column=1, rowspan=2, sticky="ne", padx=(16, 0))
+       
 
         body = tk.Frame(self.root, bg=COLORS["background"])
         body.grid(row=1, column=0, sticky="nsew", padx=28, pady=(0, 15))
