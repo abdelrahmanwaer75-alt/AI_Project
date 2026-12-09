@@ -11,7 +11,7 @@ A route-search system that models PowerBank stations as a weighted graph and com
 Open a terminal in this project folder and run:
 
 ```bash
-python src/gui.py
+python src/run_gui.py
 ```
 
 The GUI displays the station network as a graph. Choose start and destination from the lists or click two stations on the graph. It enumerates every loop-free route between them, displays paths using station IDs (for example, `S1 -> S2 -> S6`), identifies the shortest and longest costs, and lists the alternatives in the **All routes** tab. Selecting a route highlights it on the graph. The **Algorithm comparison** tab reports UCS/A* status, path cost, expanded and generated nodes, path length, and runtime.
@@ -36,14 +36,15 @@ a same-station query, and shortest/longest simple-route summaries.
 ## Project files
 - `src/algorithms/`: UCS, A*, and heuristic modules
 - `src/core/`: graph and JSON loading, validation, route analysis, path helpers, and performance metrics
-- `src/interfaces/`: Tkinter GUI and command-line application logic
-- `src/gui.py`, `src/main.py`: application entry points
+- `src/gui/`: Tkinter graphical interface, kept separate from the search algorithms and core logic
+- `src/interfaces/cli.py`: command-line application
+- `src/run_gui.py`, `src/main.py`: application entry points
 - `data/stations.json`: sample station network
 - `tests/test_cases.py`: automated Phase 2 test suite
 - `tests/test_results.txt`: latest saved test run
 - `PHASE2_REPORT.docx`: Phase 2 implementation and verification report
 
-All Python source code is grouped under `src/`. Its `algorithms`, `core`, and `interfaces` packages separate the project by responsibility.
+All Python source code is grouped under `src/`. The `gui` folder contains only the graphical interface; `algorithms` and `core` hold the search algorithms and shared project logic. The project uses Python's standard library only, including Tkinter for the GUI.
 
 ## Graph and costs
 Each connection has a numeric travel cost. A connection is two-way unless `one_way` is true. Connections marked `available: false` are omitted from the usable graph. Station availability is checked before a search is launched from either interface.

@@ -11,7 +11,7 @@
 - Added an interactive station graph with click-to-select endpoints, all loop-free route enumeration, shortest/longest summaries, a route list, and UCS/A* comparison metrics.
 - Added an automated Phase 2 test suite covering normal routes, unreachable and invalid inputs, unavailable stations, same-station queries, and route summaries.
 - Prepared the project README and Phase 2 technical report.
-- Organized all Python source under `src/`, with `algorithms/`, `core/`, and `interfaces/` packages plus `src/gui.py` and `src/main.py` entry points.
+- Organized all Python source under `src/`; the graphical interface is isolated in `src/gui/`, separate from `algorithms/` and `core/`.
 
 ## Verification
 Command: `python tests/test_cases.py`
