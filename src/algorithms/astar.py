@@ -2,19 +2,26 @@
 import heapq
 from core.performance import start_timer, elapsed_ms, make_result
 from core.path_utils import reconstruct_path
-from algorithms.heuristic import heuristic, heuristic_is_safe
+from algorithms.heuristic import heuristic, heuristic_scale
 
 
 def a_star_search(graph, stations, start, goal):
+    """A* search using f(n) = g(n) + k * euclidean(n, goal).
+
+    k is the largest scale that keeps the estimate admissible on this graph
+    (see algorithms/heuristic.py), so the heuristic is always active and the
+    route is always optimal. The scale actually used is reported in the
+    result as ``heuristic_scale``.
+    """
     timer = start_timer()
     if start not in graph or goal not in graph or start not in stations or goal not in stations:
-        return make_result([], None, 0, 0, elapsed_ms(timer), "Invalid station")
+        return make_result([], None, 0, 0, elapsed_ms(timer), "Invalid station",
+                           extra={"heuristic_scale": None})
 
-    # If the geometric lower-bound condition fails, use h(n)=0 (safe UCS behavior).
-    use_euclidean = heuristic_is_safe(graph, stations)
+    scale = heuristic_scale(graph, stations)
 
     def h(node):
-        return heuristic(stations[node], stations[goal]) if use_euclidean else 0.0
+        return scale * heuristic(stations[node], stations[goal])
 
     frontier = [(h(start), 0.0, start)]
     best_cost = {start: 0.0}
@@ -36,7 +43,8 @@ def a_star_search(graph, stations, start, goal):
         if current == goal:
             route = reconstruct_path(parent, start, goal)
             return make_result(route, cost, expanded, generated,
-                               elapsed_ms(timer), "Success")
+                               elapsed_ms(timer), "Success",
+                               extra={"heuristic_scale": scale})
 
         for neighbor, edge_cost in graph[current]:
             new_cost = cost + edge_cost
@@ -47,4 +55,5 @@ def a_star_search(graph, stations, start, goal):
                 generated += 1
 
     return make_result([], None, expanded, generated,
-                       elapsed_ms(timer), "No route")
+                       elapsed_ms(timer), "No route",
+                       extra={"heuristic_scale": scale})

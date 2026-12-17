@@ -1,6 +1,7 @@
 """Command-line application: PowerBank Intelligent Route Finder."""
 from algorithms.ucs import uniform_cost_search
 from algorithms.astar import a_star_search
+from core.experiment import compare_all_pairs, format_summary, format_table, summarize
 from core.graph import load_data, build_graph, get_available_stations, display_name
 from core.validation import read_station, validate_graph
 from core.path_utils import format_route
@@ -33,6 +34,8 @@ def show_result(result, stations, algorithm):
     print("Generated nodes:", result["generated_nodes"])
     print("Path length (edges):", result["path_length"])
     print(f"Execution time: {result['execution_time_ms']:.6f} ms")
+    if result.get("heuristic_scale") is not None:
+        print(f"Heuristic: {result['heuristic_scale']:.4f} x straight-line distance")
 
 
 def choose_pair(stations):
@@ -48,9 +51,14 @@ def compare_results(ucs_result, astar_result, stations):
         ("Route", format_route(ucs_result["route"], stations), format_route(astar_result["route"], stations)),
         ("Total cost", ucs_result["cost"], astar_result["cost"]),
         ("Expanded nodes", ucs_result["expanded_nodes"], astar_result["expanded_nodes"]),
+        ("Generated nodes", ucs_result["generated_nodes"], astar_result["generated_nodes"]),
+        ("Path length (edges)", ucs_result["path_length"], astar_result["path_length"]),
         ("Execution time (ms)", f"{ucs_result['execution_time_ms']:.6f}", f"{astar_result['execution_time_ms']:.6f}"),
         ("Search status", ucs_result["status"], astar_result["status"]),
     ]
+    scale = astar_result.get("heuristic_scale")
+    if scale is not None:
+        rows.insert(5, ("Heuristic scale", "none (g only)", f"{scale:.4f} x distance"))
     for metric, left, right in rows:
         print("{:<20} | {:<27} | {:<27}".format(metric, str(left), str(right)))
     if ucs_result["cost"] is not None and astar_result["cost"] is not None:
@@ -61,6 +69,14 @@ def compare_results(ucs_result, astar_result, stations):
         print("A* expanded fewer nodes in this run.")
     else:
         print("Both algorithms expanded the same number of nodes.")
+
+
+def run_experiment(graph, stations):
+    rows = compare_all_pairs(graph, stations)
+    print()
+    print(format_table(rows))
+    print()
+    print(format_summary(summarize(rows)))
 
 
 def main():
@@ -79,8 +95,9 @@ def main():
         print("4. Find route using A*")
         print("5. Compare UCS and A*")
         print("6. Display available stations")
-        print("7. Exit")
-        choice = input("Choose an option (1-7): ").strip()
+        print("7. Compare UCS and A* on every station pair (table)")
+        print("8. Exit")
+        choice = input("Choose an option (1-8): ").strip()
 
         if choice == "1":
             display_stations(stations)
@@ -101,10 +118,12 @@ def main():
             for sid in get_available_stations(stations):
                 print(f"{sid}: {stations[sid]['name']}")
         elif choice == "7":
+            run_experiment(graph, stations)
+        elif choice == "8":
             print("Thank you for using PowerBank Intelligent Route Finder.")
             break
         else:
-            print("Invalid menu option. Please enter a number from 1 to 7.")
+            print("Invalid menu option. Please enter a number from 1 to 8.")
 
 
 if __name__ == "__main__":

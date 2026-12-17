@@ -461,6 +461,7 @@ class PowerBankApp:
             ("Status", "status"), ("Total cost", "cost"),
             ("Expanded nodes", "expanded_nodes"), ("Generated nodes", "generated_nodes"),
             ("Path length", "path_length"), ("Runtime (ms)", "execution_time_ms"),
+            ("Heuristic scale (k)", "heuristic_scale"),
         ):
             left = self._format_metric(key, ucs_result) if ucs_result else "—"
             right = self._format_metric(key, astar_result) if astar_result else "—"
@@ -529,11 +530,13 @@ class PowerBankApp:
 
     @staticmethod
     def _format_metric(key, result):
-        value = result[key]
+        value = result.get(key)
         if value is None:
             return "N/A"
         if key == "execution_time_ms":
             return "{:.4f}".format(value)
+        if key == "heuristic_scale":
+            return "{:.4f} x distance".format(value)
         if isinstance(value, float):
             return "{:g}".format(value)
         return str(value)

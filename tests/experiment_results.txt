@@ -1,0 +1,52 @@
+UCS vs A* on every ordered pair of available stations
+
+Start  Goal  Status         UCS cost  A* cost  UCS exp  A* exp  UCS gen  A* gen  UCS ms   A* ms
+-----------------------------------------------------------------------------------------------
+S1     S2    Success                4        4        2       2        3       3    0.0074    0.0123
+S1     S3    Success                7        7        3       3        4       4    0.0036    0.0094
+S1     S4    Success                7        7        4       2        6       3    0.0037    0.0072
+S1     S5    Success               12       12        5       5        6       6    0.0041    0.0101
+S1     S6    Success               15       15        6       4        6       6    0.0039    0.0089
+S1     S7    No route             N/A      N/A        6       6        6       6    0.0036    0.0107
+S2     S1    Success                4        4        3       2        6       4    0.0026    0.0071
+S2     S3    Success                3        3        2       2        4       4    0.0014    0.0068
+S2     S4    Success                4        4        4       2        6       4    0.0027    0.0062
+S2     S5    Success                8        8        5       3        6       6    0.0033    0.0087
+S2     S6    Success               11       11        6       3        6       6    0.0035    0.0078
+S2     S7    No route             N/A      N/A        6       6        6       6    0.0034    0.0096
+S3     S1    Success                7        7        4       3        6       6     0.003    0.0079
+S3     S2    Success                3        3        2       2        4       4    0.0015    0.0064
+S3     S4    Success                7        7        5       3        6       6    0.0034    0.0077
+S3     S5    Success                5        5        3       2        6       4    0.0022    0.0061
+S3     S6    Success                8        8        6       2        6       4    0.0034    0.0062
+S3     S7    No route             N/A      N/A        6       6        6       7    0.0034    0.0105
+S4     S1    Success                7        7        4       3        6       5    0.0029    0.0074
+S4     S2    Success                4        4        2       2        4       4    0.0015    0.0062
+S4     S3    Success                7        7        5       3        6       5    0.0033    0.0071
+S4     S5    Success                6        6        3       2        5       4    0.0021    0.0063
+S4     S6    Success               11       11        6       3        6       6    0.0036    0.0077
+S4     S7    No route             N/A      N/A        6       6        6       7    0.0034    0.0101
+S5     S1    Success               12       12        6       5        7       6     0.004    0.0088
+S5     S2    Success                8        8        5       3        6       5    0.0031    0.0072
+S5     S3    Success                5        5        2       2        4       4    0.0014    0.0059
+S5     S4    Success                6        6        4       2        5       4    0.0022    0.0062
+S5     S6    Success                5        5        3       2        5       4    0.0023    0.0063
+S5     S7    No route             N/A      N/A        6       6        7       7    0.0183    0.0098
+S6     S1    Success               15       15        6       5        6       6    0.0037    0.0093
+S6     S2    Success               11       11        4       4        5       5    0.0026    0.0075
+S6     S3    Success                8        8        3       2        4       3    0.0018    0.0056
+S6     S4    Success               11       11        5       3        6       4     0.003    0.0066
+S6     S5    Success                5        5        2       2        3       3    0.0012    0.0056
+S6     S7    No route             N/A      N/A        6       6        6       7    0.0033      0.01
+S7     S1    No route             N/A      N/A        1       1        1       1    0.0007    0.0046
+S7     S2    No route             N/A      N/A        1       1        1       1    0.0006    0.0044
+S7     S3    No route             N/A      N/A        1       1        1       1    0.0006    0.0045
+S7     S4    No route             N/A      N/A        1       1        1       1    0.0006    0.0045
+S7     S5    No route             N/A      N/A        1       1        1       1    0.0006    0.0045
+S7     S6    No route             N/A      N/A        1       1        1       1    0.0006    0.0045
+
+Station pairs tested: 42 (30 with a route, 12 unreachable)
+Expanded nodes: UCS 162 vs A* 125 (22.8% fewer for A*)
+Generated nodes: UCS 202 vs A* 184
+Pairs where A* expanded fewer nodes: 21, equal: 9, more: 0
+Both algorithms return the same optimal cost on every routed pair: True

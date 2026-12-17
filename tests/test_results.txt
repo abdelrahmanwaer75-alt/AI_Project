@@ -1,13 +1,22 @@
-test_closed_station_is_unavailable_and_unreachable (__main__.RouteFinderTests.test_closed_station_is_unavailable_and_unreachable) ... ok
-test_disconnected_station_reports_no_route (__main__.RouteFinderTests.test_disconnected_station_reports_no_route) ... ok
-test_normal_route_library_to_medical_point (__main__.RouteFinderTests.test_normal_route_library_to_medical_point) ... ok
-test_normal_route_main_gate_to_medical_point (__main__.RouteFinderTests.test_normal_route_main_gate_to_medical_point) ... ok
-test_normal_route_main_gate_to_sports_complex (__main__.RouteFinderTests.test_normal_route_main_gate_to_sports_complex) ... ok
-test_route_listing_has_shortest_and_longest (__main__.RouteFinderTests.test_route_listing_has_shortest_and_longest) ... ok
-test_same_station_has_zero_cost (__main__.RouteFinderTests.test_same_station_has_zero_cost) ... ok
-test_unknown_station_is_rejected_by_search (__main__.RouteFinderTests.test_unknown_station_is_rejected_by_search) ... ok
+test_astar_matches_ucs_optimal_cost_on_every_pair (__main__.RouteFinderTests) ... ok
+test_astar_never_expands_more_nodes_than_ucs (__main__.RouteFinderTests) ... ok
+test_astar_saves_expansions_overall (__main__.RouteFinderTests) ... ok
+test_closed_station_is_unavailable_and_unreachable (__main__.RouteFinderTests) ... ok
+test_connection_to_unknown_station_is_rejected (__main__.RouteFinderTests) ... ok
+test_disconnected_station_reports_no_route (__main__.RouteFinderTests) ... ok
+test_negative_edge_cost_is_rejected (__main__.RouteFinderTests) ... ok
+test_non_numeric_edge_cost_is_rejected (__main__.RouteFinderTests) ... ok
+test_normal_route_library_to_medical_point (__main__.RouteFinderTests) ... ok
+test_normal_route_main_gate_to_medical_point (__main__.RouteFinderTests) ... ok
+test_normal_route_main_gate_to_sports_complex (__main__.RouteFinderTests) ... ok
+test_raw_euclidean_overestimates_on_sample_data (__main__.RouteFinderTests) ... ok
+test_repeated_states_do_not_break_search (__main__.RouteFinderTests) ... ok
+test_route_listing_has_shortest_and_longest (__main__.RouteFinderTests) ... ok
+test_same_station_has_zero_cost (__main__.RouteFinderTests) ... ok
+test_scaled_heuristic_is_admissible_for_every_pair (__main__.RouteFinderTests) ... ok
+test_unknown_station_is_rejected_by_search (__main__.RouteFinderTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 8 tests in 0.001s
+Ran 17 tests in 0.002s
 
 OK
