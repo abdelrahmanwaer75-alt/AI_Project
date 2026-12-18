@@ -2,7 +2,6 @@
 (function () {
   "use strict";
 
-  var network = window.ALAMEIN_NETWORK;
   var panel = document.getElementById("panel");
 
   function fail(message) {
@@ -13,6 +12,7 @@
     if (panel) { panel.setAttribute("data-error", message); }
   }
 
+  function start(network) {
   if (!network || !network.nodes || !network.nodes.length) {
     fail("The street data (network.js) did not load, so there is nothing to draw yet.");
     return;
@@ -326,5 +326,30 @@
   showRoute({ ok: false, reason: "Choose a travel mode, then click two points on the map." });
   if (!applyHash()) {
     map.setView(network.center, 13);
+  }
+  }
+
+  /* The street data ships gzip-compressed and base64 encoded, so the file in
+     the repository stays small. */
+  function unpack(packed) {
+    var binary = atob(packed);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return new Response(stream).text().then(function (text) {
+      return JSON.parse(text);
+    });
+  }
+
+  if (window.ALAMEIN_NETWORK) {
+    start(window.ALAMEIN_NETWORK);
+  } else if (window.ALAMEIN_NETWORK_PACKED && typeof DecompressionStream !== "undefined") {
+    unpack(window.ALAMEIN_NETWORK_PACKED).then(start).catch(function () {
+      fail("The street data could not be unpacked in this browser.");
+    });
+  } else {
+    fail("The street data (network.js) did not load, so there is nothing to draw yet.");
   }
 })();
