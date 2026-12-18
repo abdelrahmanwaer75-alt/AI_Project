@@ -337,10 +337,14 @@
 
       var names = [];
       var bridges = 0;
+      var onBridge = false;
       var seen = {};
       for (var w = 0; w < found.ways.length; w += 1) {
         var way = ways[found.ways[w]];
-        if (way.b) { bridges += 1; }
+        /* A bridge is a run of bridge segments, not one per segment: a long
+           flyover is one bridge however many segments it is drawn with. */
+        if (way.b && !onBridge) { bridges += 1; }
+        onBridge = !!way.b;
         var label = way.nm || "";
         if (label && !seen[label]) {
           seen[label] = true;
