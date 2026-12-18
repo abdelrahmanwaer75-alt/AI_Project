@@ -59,6 +59,37 @@ command-line menu the same thing is option 8, and in the GUI it is the **Open ro
 browser. `--algorithm ucs` or `--algorithm astar` reports a single search; the default,
 `compare`, runs both and shows both in the page.
 
+### Interactive street map of Alamein
+
+The static route map above draws the station network. The interactive map is the
+other output: a real street map of New Alamein City and the university area,
+where you put a start point and an end point anywhere and the route is drawn
+along the actual streets.
+
+Open `map/index.html` in a browser (it also works straight from disk). Click once
+to set the start, click again to set the end, and the route appears on the
+streets. Switch between **By car** and **Walking**: the car route uses the
+drivable network and respects one-way streets, the walking route also uses
+footpaths, steps and pedestrian areas and ignores one-way restrictions, so the
+two routes can differ. Bridges are part of both networks and are counted in the
+result. The PowerBank stations S1-S8 are one click away as start or end points.
+
+The streets come from OpenStreetMap (Overpass API) and are stored in
+`map/network.js`, which the page loads with a `<script>` tag. To rebuild or
+refresh that data:
+
+```bash
+python src/run_street_map.py             # rebuild from the cached download
+python src/run_street_map.py --download  # download the streets again
+```
+
+`src/core/street_network.py` holds the download and the graph building; the page
+itself is `map/index.html`, `map/app.js` (the controls) and `map/router.js` (the
+routing over the street graph, plain JavaScript with no libraries). The map
+library is Leaflet, loaded from a CDN, and the tiles come from OpenStreetMap, so
+the page needs an internet connection. Streets (c) OpenStreetMap contributors,
+Open Database License.
+
 ## Run automated tests
 ```bash
 python tests/test_cases.py
