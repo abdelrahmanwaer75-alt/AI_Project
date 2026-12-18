@@ -1,9 +1,12 @@
 """Graphical interface for the PowerBank route finder (Tkinter only)."""
 import tkinter as tk
+import webbrowser
+from pathlib import Path
 from tkinter import messagebox, ttk
 
 from algorithms.astar import a_star_search
 from algorithms.ucs import uniform_cost_search
+from core import map_export
 from core.graph import build_graph, display_name, load_data
 from core.route_analysis import enumerate_simple_routes, summarize_routes
 from core.validation import validate_graph
@@ -169,6 +172,13 @@ class PowerBankApp:
             activeforeground=COLORS["text"], relief="flat", bd=0, cursor="hand2",
             font=("Segoe UI", 9), padx=12, pady=9,
         ).grid(row=0, column=1, sticky="ew", padx=(6, 0))
+        self.map_button = tk.Button(
+            actions, text="Open route map (HTML)", command=self.open_route_map,
+            bg=COLORS["panel_light"], fg=COLORS["text"], activebackground="#22344c",
+            activeforeground=COLORS["text"], relief="flat", bd=0, cursor="hand2",
+            font=("Segoe UI", 9, "bold"), padx=12, pady=9,
+        )
+        self.map_button.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(6, 0))
 
         results = self._panel(side)
         results.grid(row=1, column=0, sticky="nsew")
@@ -437,6 +447,48 @@ class PowerBankApp:
         # Also accept an ID entered manually if a platform permits typing.
         return combo.get().strip().split("  ·  ", 1)[0]
 
+    def _compute_results(self, start, goal, method):
+        """Run the search methods selected in the interface."""
+        ucs_result = None
+        astar_result = None
+        if method in ("Compare UCS and A*", "Uniform Cost Search (UCS)"):
+            ucs_result = uniform_cost_search(self.graph, start, goal)
+        if method in ("Compare UCS and A*", "A* Search"):
+            astar_result = a_star_search(self.graph, self.stations, start, goal)
+        return ucs_result, astar_result
+
+    def open_route_map(self):
+        """Write the chosen route to an HTML map and open it in the browser."""
+        start = self._selected_station_id(self.start_combo, self.start_var)
+        goal = self._selected_station_id(self.goal_combo, self.goal_var)
+        if start not in self.available_ids or goal not in self.available_ids:
+            messagebox.showerror("Choose valid stations", "Select an available start and destination station.", parent=self.root)
+            return
+
+        ucs_result, astar_result = self._compute_results(start, goal, self.algorithm_var.get())
+        results = [
+            (name, result) for name, result in (("UCS", ucs_result), ("A*", astar_result))
+            if result is not None
+        ]
+        route = next((result["route"] for _name, result in results if result["route"]), [])
+        if not route:
+            self.status_var.set(
+                "No route exists between {} and {}, so there is nothing to map.".format(start, goal)
+            )
+            return
+
+        title = "PowerBank route map: {} to {}".format(
+            display_name(self.stations, start), display_name(self.stations, goal)
+        )
+        path = map_export.default_output_path(start, goal)
+        try:
+            map_export.write_map(self.data, route, path, title=title, results=results)
+        except (OSError, ValueError) as error:
+            messagebox.showerror("Could not write the map", str(error), parent=self.root)
+            return
+        webbrowser.open(Path(path).resolve().as_uri())
+        self.status_var.set("Route map written to {} and opened in your browser.".format(path))
+
     def run_search(self):
         start = self._selected_station_id(self.start_combo, self.start_var)
         goal = self._selected_station_id(self.goal_combo, self.goal_var)
@@ -445,16 +497,11 @@ class PowerBankApp:
             return
 
         method = self.algorithm_var.get()
-        ucs_result = None
-        astar_result = None
         self.routes = enumerate_simple_routes(self.graph, start, goal)
         self.shortest_route, self.longest_route = summarize_routes(self.routes)
         self.selected_route = None
 
-        if method in ("Compare UCS and A*", "Uniform Cost Search (UCS)"):
-            ucs_result = uniform_cost_search(self.graph, start, goal)
-        if method in ("Compare UCS and A*", "A* Search"):
-            astar_result = a_star_search(self.graph, self.stations, start, goal)
+        ucs_result, astar_result = self._compute_results(start, goal, method)
 
         self.results_table.delete(*self.results_table.get_children())
         for label, key in (
