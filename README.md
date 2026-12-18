@@ -74,6 +74,19 @@ footpaths, steps and pedestrian areas and ignores one-way restrictions, so the
 two routes can differ. Bridges are part of both networks and are counted in the
 result. The PowerBank stations S1-S8 are one click away as start or end points.
 
+The shortest route is drawn as a solid line and two other routes, found on the
+same street network, are drawn dashed next to it, each with its distance and
+time. Click one of the options in the panel, or one of the dashed lines, to make
+that route the chosen one.
+
+On Windows, double-click `run_map.bat` instead of opening the file by hand. It
+starts a small local server for this folder with Python 3, waits until that
+server really answers, opens the map in Google Chrome (or in the default browser,
+saying so, when Chrome is not installed), and stops the server again when its
+window is closed. If port 8000 is already used it takes the next free port, and
+if the map is already running it just opens it. `run_map.bat -Port 8010` picks a
+port yourself.
+
 The streets come from OpenStreetMap (Overpass API) and are stored in
 `map/network.js`, which the page loads with a `<script>` tag. To rebuild or
 refresh that data:
