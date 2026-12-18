@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alamein street route finder</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261218b">
 </head>
 <body>
 <div id="map" role="application" aria-label="Street map of Alamein"></div>
@@ -13,8 +13,9 @@
 <div id="panel">
   <header>
     <h1>Alamein street routes</h1>
-    <p class="sub">Pick a start and an end point on the map. The route follows the real
-      streets of New Alamein and the university area.</p>
+    <p class="sub">Pick a start and an end point on the map. The shortest route follows the
+      real streets of New Alamein and the university area as a solid line, and two other
+      routes are drawn dashed. Click one of them to make it the chosen route.</p>
   </header>
 
   <div class="modes" role="group" aria-label="Travel mode">
@@ -49,6 +50,7 @@
   </div>
 
   <div id="result" class="result" data-state="idle">
+    <div class="options" id="options" hidden></div>
     <div class="summary">
       <div class="big" id="distance">&mdash;</div>
       <div class="time" id="duration"></div>
@@ -70,8 +72,8 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="network.js?v=20261218"></script>
-<script src="router.js?v=20261218"></script>
-<script src="app.js?v=20261218"></script>
+<script src="network.js?v=20261218b"></script>
+<script src="router.js?v=20261218b"></script>
+<script src="app.js?v=20261218b"></script>
 </body>
 </html>

@@ -40,7 +40,8 @@
     start: null,
     end: null,
     armed: "start",
-    route: null
+    routes: [],
+    selected: 0
   };
 
   var routeLayer = L.layerGroup().addTo(map);
@@ -48,6 +49,7 @@
   var endMarker = null;
 
   var COLORS = { car: "#1c6fd0", foot: "#158a5b" };
+  var ALT_COLOR = "#78838f"; /* the dashed alternative routes */
   var SPEEDS = { car: 40, foot: 4.8 }; /* km/h, rough city speeds */
 
   function formatDistance(metres) {
@@ -130,7 +132,75 @@
 
   function clearRoute() {
     routeLayer.clearLayers();
-    state.route = null;
+    state.routes = [];
+    state.selected = 0;
+  }
+
+  function routeSeconds(route) {
+    return route.distance / 1000 / SPEEDS[state.mode] * 3600;
+  }
+
+  /* One row per option. The chosen route is the solid one on the map, the
+     other rows are the dashed alternatives. Clicking a row chooses it. */
+  function renderOptions() {
+    var box = document.getElementById("options");
+    if (!box) { return; }
+    if (!state.routes.length) {
+      box.innerHTML = "";
+      box.hidden = true;
+      return;
+    }
+    var rows = [];
+    for (var i = 0; i < state.routes.length; i += 1) {
+      var route = state.routes[i];
+      var chosen = i === state.selected;
+      rows.push(
+        '<button type="button" class="option' + (chosen ? " is-selected" : "") +
+        '" data-index="' + i + '" aria-pressed="' + (chosen ? "true" : "false") + '">' +
+        '<span class="swatch ' + (chosen ? "solid" : "dashed") + '"></span>' +
+        '<span class="option-text">' +
+        '<span class="option-main">' + formatDistance(route.distance) + "</span>" +
+        '<span class="option-time">' + formatDuration(routeSeconds(route)) + "</span>" +
+        "</span>" +
+        '<span class="option-tag">' + (i === 0 ? "Fastest" : "Alternative") + "</span>" +
+        "</button>"
+      );
+    }
+    box.innerHTML = rows.join("");
+    box.hidden = false;
+  }
+
+  /* The chosen route is solid and coloured, the other ones are dashed and
+     grey, the way the other options are drawn on Google Maps. */
+  function paintRoutes() {
+    routeLayer.clearLayers();
+    for (var i = state.routes.length - 1; i >= 0; i -= 1) {
+      var route = state.routes[i];
+      var chosen = i === state.selected;
+      var line = L.polyline(route.points, {
+        color: chosen ? COLORS[state.mode] : ALT_COLOR,
+        weight: chosen ? (state.mode === "car" ? 5 : 4) : 3,
+        opacity: chosen ? 0.94 : 0.75,
+        dashArray: chosen ? null : "9 7",
+        lineJoin: "round",
+        lineCap: "round"
+      });
+      line.routeIndex = i;
+      line.on("click", function (event) {
+        L.DomEvent.stopPropagation(event);
+        selectRoute(this.routeIndex);
+      });
+      line.addTo(routeLayer);
+    }
+    if (startMarker) { startMarker.bringToFront(); }
+    if (endMarker) { endMarker.bringToFront(); }
+  }
+
+  function selectRoute(index) {
+    if (index < 0 || index >= state.routes.length || index === state.selected) { return; }
+    state.selected = index;
+    paintRoutes();
+    showRoute({ ok: true });
   }
 
   function showRoute(result) {
@@ -140,61 +210,64 @@
     var statusEl = document.getElementById("status");
     var detailsEl = document.getElementById("details");
 
-    if (!result.ok) {
+    if (!result || !result.ok) {
       box.setAttribute("data-state", "error");
+      box.removeAttribute("data-routes");
+      box.removeAttribute("data-selected");
       distanceEl.textContent = "No route";
       durationEl.textContent = "";
-      statusEl.textContent = result.reason || "No route found.";
+      statusEl.textContent = (result && result.reason) || "No route found.";
       detailsEl.innerHTML = "";
+      renderOptions();
       return;
     }
 
+    var route = state.routes[state.selected];
     box.setAttribute("data-state", "route");
-    box.setAttribute("data-distance", String(Math.round(result.distance)));
-    box.setAttribute("data-points", String(result.points.length));
     box.setAttribute("data-mode", state.mode);
+    box.setAttribute("data-routes", String(state.routes.length));
+    box.setAttribute("data-selected", String(state.selected));
+    box.setAttribute("data-distance", String(Math.round(route.distance)));
+    box.setAttribute("data-points", String(route.points.length));
 
-    var seconds = result.distance / 1000 / SPEEDS[state.mode] * 3600;
-    distanceEl.textContent = formatDistance(result.distance);
-    durationEl.textContent = formatDuration(seconds);
-    statusEl.textContent = state.mode === "car"
-      ? "Driving route on the car network."
-      : "Walking route on the foot network.";
+    distanceEl.textContent = formatDistance(route.distance);
+    durationEl.textContent = formatDuration(routeSeconds(route));
+    statusEl.textContent = (state.mode === "car" ? "Driving" : "Walking") +
+      " route " + (state.selected + 1) + " of " + state.routes.length +
+      (state.routes.length > 1
+        ? ": the solid line is this one, the dashed lines are the other options."
+        : ".");
 
+    var names = route.names && route.names.length
+      ? route.names.join(" &rarr; ")
+      : describeKinds(route.kinds);
     var rows = [];
-    var names = result.names && result.names.length
-      ? result.names.join(" &rarr; ")
-      : describeKinds(result.kinds);
     rows.push('<div class="row"><span class="label">Streets</span>' +
       '<span class="streets">' + names + "</span></div>");
     rows.push('<div class="row"><span class="label">Bridges</span><span>' +
-      (result.bridges ? result.bridges + (result.bridges === 1 ? " bridge" : " bridges") + " crossed" : "none on this route") +
+      (route.bridges ? route.bridges + (route.bridges === 1 ? " bridge" : " bridges") + " crossed" : "none on this route") +
       "</span></div>");
     rows.push('<div class="row"><span class="label">Points</span><span>' +
-      formatPoint(result.start) + " to " + formatPoint(result.end) + "</span></div>");
+      formatPoint(route.start) + " to " + formatPoint(route.end) + "</span></div>");
     detailsEl.innerHTML = rows.join("");
+    renderOptions();
   }
 
-  function drawRoute() {
+  /* The shortest route plus up to two different ones, then draw them all. */
+  function drawRoutes() {
     clearRoute();
     if (!state.start || !state.end) {
       showRoute({ ok: false, reason: "Set both a start and an end point on the map." });
       return;
     }
-    var result = router.route(state.mode, state.start, state.end);
-    state.route = result;
+    var result = router.routes(state.mode, state.start, state.end, 3);
     if (!result.ok) {
       showRoute(result);
       return;
     }
-    var line = L.polyline(result.points, {
-      color: COLORS[state.mode],
-      weight: state.mode === "car" ? 5 : 4,
-      opacity: 0.92,
-      dashArray: state.mode === "foot" ? "7 6" : null,
-      lineJoin: "round"
-    }).addTo(routeLayer);
-    line.bringToFront();
+    state.routes = result.routes;
+    state.selected = 0;
+    paintRoutes();
     showRoute(result);
   }
 
@@ -208,7 +281,7 @@
       endMarker = setMarker("end", point);
     }
     updatePoints();
-    drawRoute();
+    drawRoutes();
   }
 
   function setMode(mode) {
@@ -217,7 +290,7 @@
     document.getElementById("mode-foot").classList.toggle("is-on", mode === "foot");
     document.getElementById("mode-car").setAttribute("aria-pressed", mode === "car" ? "true" : "false");
     document.getElementById("mode-foot").setAttribute("aria-pressed", mode === "foot" ? "true" : "false");
-    drawRoute();
+    drawRoutes();
   }
 
   map.on("click", function (event) {
@@ -225,10 +298,16 @@
     if (state.armed === "start" || !state.start) {
       setPoint("start", point);
       state.armed = "end";
-      if (state.end) { drawRoute(); }
+      if (state.end) { drawRoutes(); }
     } else {
       setPoint("end", point);
     }
+  });
+
+  document.getElementById("options").addEventListener("click", function (event) {
+    var button = event.target.closest(".option");
+    if (!button) { return; }
+    selectRoute(parseInt(button.getAttribute("data-index"), 10));
   });
 
   document.getElementById("mode-car").addEventListener("click", function () { setMode("car"); });
@@ -252,7 +331,7 @@
     if (state.start) { startMarker = setMarker("start", state.start); }
     if (state.end) { endMarker = setMarker("end", state.end); }
     updatePoints();
-    drawRoute();
+    drawRoutes();
   });
 
   document.getElementById("clear").addEventListener("click", function () {
@@ -314,10 +393,14 @@
     document.getElementById("mode-foot").classList.toggle("is-on", mode === "foot");
     setPoint("start", from);
     setPoint("end", to);
-    if (state.route && state.route.ok && state.route.points.length) {
-      map.fitBounds(L.latLngBounds(state.route.points.map(function (point) {
-        return [point[0], point[1]];
-      })), { padding: [60, 60] });
+    if (state.routes.length && state.routes[0].points.length) {
+      var corners = [];
+      for (var r = 0; r < state.routes.length; r += 1) {
+        for (var p = 0; p < state.routes[r].points.length; p += 1) {
+          corners.push(state.routes[r].points[p]);
+        }
+      }
+      map.fitBounds(L.latLngBounds(corners), { padding: [60, 60] });
     }
     return true;
   }

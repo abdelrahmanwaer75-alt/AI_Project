@@ -198,7 +198,7 @@
       return best;
     }
 
-    function shortestPath(adjacency, startPoint, startNodes, endSnap) {
+    function shortestPath(adjacency, startPoint, startNodes, endSnap, penalty) {
       var dist = new Float64Array(count);
       var prev = new Int32Array(count);
       var prevWay = new Int32Array(count);
@@ -249,7 +249,14 @@
         for (var e = 0; e < list.length; e += 3) {
           var next = list[e];
           if (done[next]) { continue; }
-          var candidate = currentCost + list[e + 1];
+          var weight = list[e + 1];
+          /* An alternative-route search makes the streets of the routes found
+             so far expensive, so the next search looks for another way. */
+          if (penalty) {
+            var extra = penalty[current + ">" + next];
+            if (extra) { weight *= 1 + extra; }
+          }
+          var candidate = currentCost + weight;
           if (candidate < dist[next]) {
             dist[next] = candidate;
             prev[next] = current;
@@ -278,23 +285,41 @@
       return { cost: bestCost, chain: chain, ways: usedWays, linkCost: bestLink };
     }
 
-    /* Shortest route for one mode between two [lat, lon] points. */
-    function route(mode, from, to) {
-      var startSnap = snap(mode, from);
-      var endSnap = snap(mode, to);
+    /* A start point that sits on a one-way street can only be entered from one
+       end of the segment, so both ends are offered with the walk to them. */
+    function startNodesFor(startSnap) {
+      var list = [];
+      if (startSnap.oneway >= 0) {
+        list.push({ node: startSnap.b, cost: distance(startSnap.point, nodes[startSnap.b]) });
+      }
+      if (startSnap.oneway <= 0) {
+        list.push({ node: startSnap.a, cost: distance(startSnap.point, nodes[startSnap.a]) });
+      }
+      return list;
+    }
+
+    /* Length of the drawn line: the walk from the click to the street, the
+       streets themselves, then the walk from the last street to the click. */
+    function chainDistance(startPoint, chain, endPoint) {
+      var total = distance(startPoint, nodes[chain[0]]);
+      for (var i = 0; i + 1 < chain.length; i += 1) {
+        total += distance(nodes[chain[i]], nodes[chain[i + 1]]);
+      }
+      return total + distance(nodes[chain[chain.length - 1]], endPoint);
+    }
+
+    /* One route between two [lat, lon] points. With a penalty map the search
+       prefers streets the other routes did not use. */
+    function solve(mode, from, to, penalty, snaps) {
+      var startSnap = snaps ? snaps.start : snap(mode, from);
+      var endSnap = snaps ? snaps.end : snap(mode, to);
       if (!startSnap) {
         return { ok: false, reason: "The start point is not near a street for this mode." };
       }
       if (!endSnap) {
         return { ok: false, reason: "The end point is not near a street for this mode." };
       }
-      var startNodes = [];
-      if (startSnap.oneway >= 0) {
-        startNodes.push({ node: startSnap.b, cost: distance(startSnap.point, nodes[startSnap.b]) });
-      }
-      if (startSnap.oneway <= 0) {
-        startNodes.push({ node: startSnap.a, cost: distance(startSnap.point, nodes[startSnap.a]) });
-      }
+      var startNodes = startNodesFor(startSnap);
 
       var direct = null;
       if (startSnap.way === endSnap.way) {
@@ -316,7 +341,7 @@
         }
       }
 
-      var found = shortestPath(graph(mode).adjacency, startSnap.point, startNodes, endSnap);
+      var found = shortestPath(graph(mode).adjacency, startSnap.point, startNodes, endSnap, penalty);
       if (!found && !direct) {
         return {
           ok: false,
@@ -359,9 +384,10 @@
 
       return {
         ok: true,
-        distance: found.cost,
+        distance: chainDistance(startSnap.point, found.chain, endSnap.point),
         points: points,
         ways: found.ways,
+        chain: found.chain,
         names: names,
         bridges: bridges,
         kinds: kinds,
@@ -371,8 +397,99 @@
       };
     }
 
+    /* How much of one route is the same street as another route: the share of
+       the shorter route's segments that also appear in the other one. Two
+       routes that share almost everything are not real alternatives. */
+    function sharedShare(a, b) {
+      var keys = {};
+      var chain = a.chain || [];
+      var i;
+      for (i = 0; i + 1 < chain.length; i += 1) {
+        keys[chain[i] + ">" + chain[i + 1]] = true;
+      }
+      var other = 0;
+      var otherChain = b.chain || [];
+      for (i = 0; i + 1 < otherChain.length; i += 1) {
+        other += 1;
+      }
+      var mine = 0;
+      var shared = 0;
+      var otherKeys = {};
+      for (i = 0; i + 1 < otherChain.length; i += 1) {
+        otherKeys[otherChain[i] + ">" + otherChain[i + 1]] = true;
+      }
+      for (var key in keys) {
+        if (!Object.prototype.hasOwnProperty.call(keys, key)) { continue; }
+        mine += 1;
+        if (otherKeys[key]) { shared += 1; }
+      }
+      var base = Math.min(mine, other);
+      return base ? shared / base : 0;
+    }
+
+    var MAX_SHARED = 0.85;      /* an alternative may reuse at most this much */
+    var MAX_DETOUR = 3;         /* and may be at most this many times as long */
+    var MAX_SEARCHES = 10;      /* attempts before settling for fewer routes */
+
+    /* The shortest route plus up to two genuinely different ones. The first is
+       the shortest, the rest are the next best ways that do not just repeat it. */
+    function routes(mode, from, to, wanted) {
+      var limit = wanted && wanted > 0 ? wanted : 3;
+      var startSnap = snap(mode, from);
+      var endSnap = snap(mode, to);
+      if (!startSnap) {
+        return { ok: false, reason: "The start point is not near a street for this mode." };
+      }
+      if (!endSnap) {
+        return { ok: false, reason: "The end point is not near a street for this mode." };
+      }
+      var snaps = { start: startSnap, end: endSnap };
+      var accepted = [];
+      var penalty = {};
+      var reason = "";
+      var attempt = 0;
+      while (accepted.length < limit && attempt < MAX_SEARCHES) {
+        attempt += 1;
+        var found = solve(mode, from, to, attempt === 1 ? null : penalty, snaps);
+        if (!found.ok) {
+          reason = found.reason;
+          break;
+        }
+        if (attempt === 1 || !found.chain) {
+          accepted.push(found);
+          if (!found.chain) { break; }
+        } else {
+          var mostShared = 0;
+          for (var a = 0; a < accepted.length; a += 1) {
+            var share = sharedShare(found, accepted[a]);
+            if (share > mostShared) { mostShared = share; }
+          }
+          if (mostShared <= MAX_SHARED && found.distance <= accepted[0].distance * MAX_DETOUR) {
+            accepted.push(found);
+          }
+        }
+        var chain = found.chain || [];
+        for (var c = 0; c + 1 < chain.length; c += 1) {
+          var key = chain[c] + ">" + chain[c + 1];
+          penalty[key] = (penalty[key] || 0) + 1;
+        }
+      }
+      if (!accepted.length) {
+        return { ok: false, reason: reason || "No route found between these points." };
+      }
+      accepted.sort(function (one, two) { return one.distance - two.distance; });
+      return { ok: true, routes: accepted };
+    }
+
+    /* Shortest route for one mode between two [lat, lon] points. */
+    function route(mode, from, to) {
+      var result = routes(mode, from, to, 1);
+      return result.ok ? result.routes[0] : result;
+    }
+
     return {
       route: route,
+      routes: routes,
       snap: snap,
       graph: graph,
       nodes: nodes,
