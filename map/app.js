@@ -52,9 +52,13 @@
   var ALT_COLOR = "#78838f"; /* the dashed alternative routes */
   var SPEEDS = { car: 40, foot: 4.8 }; /* km/h, rough city speeds */
 
+  /* One decimal in kilometres, so two options of 13.1 and 13.5 km do not both
+     read as 13 km. */
   function formatDistance(metres) {
     if (metres < 950) { return Math.round(metres / 10) * 10 + " m"; }
-    return (metres / 1000).toFixed(metres < 10000 ? 1 : 0) + " km";
+    var kilometres = metres / 1000;
+    var text = kilometres >= 100 ? String(Math.round(kilometres)) : kilometres.toFixed(1);
+    return text.replace(/\.0$/, "") + " km";
   }
 
   function formatDuration(seconds) {
