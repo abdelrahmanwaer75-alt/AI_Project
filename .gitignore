@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .DS_Store
 output/
+
+# Cached OpenStreetMap download (rebuild with: python src/run_street_map.py --download)
+data/osm_tiles/
+data/osm_alamein_raw.json
