@@ -1,6 +1,7 @@
 """Command-line application: PowerBank Intelligent Route Finder."""
 from algorithms.ucs import uniform_cost_search
 from algorithms.astar import a_star_search
+from core import map_export
 from core.experiment import compare_all_pairs, format_summary, format_table, summarize
 from core.graph import load_data, build_graph, get_available_stations, display_name
 from core.validation import read_station, validate_graph
@@ -36,6 +37,8 @@ def show_result(result, stations, algorithm):
     print(f"Execution time: {result['execution_time_ms']:.6f} ms")
     if result.get("heuristic_scale") is not None:
         print(f"Heuristic: {result['heuristic_scale']:.4f} x straight-line distance")
+    if result["status"] == "Success":
+        print("Map: menu option 8 writes this route to an HTML map.")
 
 
 def choose_pair(stations):
@@ -79,6 +82,31 @@ def run_experiment(graph, stations):
     print(format_summary(summarize(rows)))
 
 
+def write_route_map(graph, stations, data):
+    """Ask for two stations and write the chosen route to an HTML map."""
+    start, goal = choose_pair(stations)
+    ucs_result = uniform_cost_search(graph, start, goal)
+    astar_result = a_star_search(graph, stations, start, goal)
+    results = [("UCS", ucs_result), ("A*", astar_result)]
+    route = ucs_result["route"] or astar_result["route"]
+    if not route:
+        print(f"\nNo route exists between {start} and {goal}. Nothing was written.")
+        return None
+    title = "PowerBank route map: {} to {}".format(
+        stations[start].get("name", start), stations[goal].get("name", goal)
+    )
+    path = map_export.write_map(
+        data, route, map_export.default_output_path(start, goal),
+        title=title, results=results,
+    )
+    print("\nRoute:", format_route(route, stations))
+    print(f"Total cost: {ucs_result['cost']:g}")
+    print("Map written to:", path)
+    print("Open the file in a browser. The page downloads the map library and")
+    print("the map tiles when it opens, so viewing it needs an internet connection.")
+    return path
+
+
 def main():
     data = load_data()
     stations = data["stations"]
@@ -96,8 +124,9 @@ def main():
         print("5. Compare UCS and A*")
         print("6. Display available stations")
         print("7. Compare UCS and A* on every station pair (table)")
-        print("8. Exit")
-        choice = input("Choose an option (1-8): ").strip()
+        print("8. Write a route map (HTML file)")
+        print("9. Exit")
+        choice = input("Choose an option (1-9): ").strip()
 
         if choice == "1":
             display_stations(stations)
@@ -120,10 +149,12 @@ def main():
         elif choice == "7":
             run_experiment(graph, stations)
         elif choice == "8":
+            write_route_map(graph, stations, data)
+        elif choice == "9":
             print("Thank you for using PowerBank Intelligent Route Finder.")
             break
         else:
-            print("Invalid menu option. Please enter a number from 1 to 8.")
+            print("Invalid menu option. Please enter a number from 1 to 9.")
 
 
 if __name__ == "__main__":
