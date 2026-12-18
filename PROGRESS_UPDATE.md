@@ -32,6 +32,21 @@
 - Removed the committed `__pycache__` folders and added `.gitignore`.
 - Updated the README (run instructions, heuristic explanation, file map) and wrote the Phase 3 report.
 
+## Phase 3 addendum – map output
+- Added an optional map output next to the GUI and the CLI: the program computes the route as
+  before and then writes one standalone HTML page that draws the station network and the
+  chosen route on a real map. The page loads the Leaflet library and the OpenStreetMap tiles
+  when it is opened in a browser, so Python still uses the standard library only.
+- New module `src/core/map_export.py` (station/route data inline as JSON) and new entry point
+  `src/run_map.py`. The command-line menu gained option 8 and the GUI gained an **Open route
+  map (HTML)** button.
+- Added illustrative `lat`/`lon` display fields to every station, which places the network on
+  the Alamein International University campus in New Alamein City. `x`/`y` are untouched.
+- The algorithms and every reported number are unchanged: the 42-pair experiment still gives
+  UCS 162 vs A* 125 expanded nodes and the same optimal costs on every pair.
+- Test suite extended from 17 to 22 checks (five cover the map output); 22/22 pass.
+- README and the Phase 3 report describe the map output and its coordinates.
+
 ## Verification
 Commands:
 ```
@@ -39,7 +54,7 @@ python tests/test_cases.py
 python src/run_experiments.py
 ```
 
-Latest results: **17/17 tests passed** (`tests/test_results.txt`) and the comparison table saved in
+Latest results: **22/22 tests passed** (`tests/test_results.txt`) and the comparison table saved in
 `tests/experiment_results.txt`.
 
 ## Remaining / Optional

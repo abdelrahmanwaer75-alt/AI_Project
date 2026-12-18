@@ -7,11 +7,15 @@ Team Maps.
 A route-search system that models PowerBank charging stations as a weighted graph and
 compares two manually implemented AI search algorithms: Uniform Cost Search (UCS) and A*.
 It includes a graphical interface and a command-line interface, and it reports the search
-effort of both algorithms so their behaviour can be compared.
+effort of both algorithms so their behaviour can be compared. Both interfaces can also write
+the chosen route to a single HTML page that draws the stations and the route on a real map.
 
 ## Requirements
 - Python 3.8 or newer
 - No third-party packages (standard library only, Tkinter for the GUI)
+- The generated map page loads the Leaflet map library and the OpenStreetMap tiles from the
+  internet when you open it, so viewing a map needs a connection. The Python code still needs
+  nothing outside the standard library.
 
 ## Run
 Open a terminal in this project folder and run:
@@ -35,18 +39,39 @@ python src/main.py
 
 Choose a menu option. Station IDs are S1 through S8. S8 is intentionally unavailable; S7 is
 disconnected for no-route testing. Option 5 compares UCS and A* for one pair; option 7 runs
-the comparison on every ordered pair of available stations and prints the results table.
+the comparison on every ordered pair of available stations and prints the results table;
+option 8 writes the chosen route to an HTML map.
+
+### Route map
+
+The map is an additional output next to the GUI and the CLI. The program computes the route
+exactly as before and then writes one HTML file that draws every station and connection on a
+real map, highlights the chosen route with numbered stops, and lists the route, its cost and
+the UCS/A* search effort beside the map.
+
+```bash
+python src/run_map.py --start S1 --goal S6
+```
+
+The file is written to `output/route_map_S1_S6.html`; open it in any browser. In the
+command-line menu the same thing is option 8, and in the GUI it is the **Open route map
+(HTML)** button under the route controls, which writes the file and opens it in the default
+browser. `--algorithm ucs` or `--algorithm astar` reports a single search; the default,
+`compare`, runs both and shows both in the page.
 
 ## Run automated tests
 ```bash
 python tests/test_cases.py
 ```
 
-17 automated checks. They cover three normal route queries with both UCS and A*, the
+22 automated checks. They cover three normal route queries with both UCS and A*, the
 disconnected station, an unknown station ID, an unavailable station, a same-station query,
 shortest/longest simple-route summaries, invalid edge costs and connections, repeated states
-in a cyclic graph, heuristic admissibility, and the UCS/A* comparison over all station pairs.
-The latest run is saved in `tests/test_results.txt`.
+in a cyclic graph, heuristic admissibility, the UCS/A* comparison over all station pairs, and
+five checks for the map output: the payload covers every station and the chosen route, the
+rendered page contains every station and the route, writing a map leaves the data and the
+`x`/`y` coordinates untouched, a station without coordinates is rejected, and station names
+are escaped in the page. The latest run is saved in `tests/test_results.txt`.
 
 ## Run the comparison experiment
 ```bash
@@ -59,19 +84,38 @@ to `tests/experiment_results.txt`.
 ## Project files
 - `src/algorithms/`: UCS, A*, and heuristic modules
 - `src/core/`: graph and JSON loading, validation, route analysis, path helpers, performance
-  metrics, and the experiment that compares both algorithms
+  metrics, the experiment that compares both algorithms, and the HTML map writer
+- `src/core/map_export.py`: writes the standalone HTML map (station and route data inline,
+  Leaflet loaded from a CDN when the page is opened)
 - `src/gui/`: Tkinter graphical interface, kept separate from the search algorithms and core logic
 - `src/interfaces/cli.py`: command-line application
-- `src/run_gui.py`, `src/main.py`, `src/run_experiments.py`: entry points
+- `src/run_gui.py`, `src/main.py`, `src/run_experiments.py`, `src/run_map.py`: entry points
 - `data/stations.json`: sample station network
 - `tests/test_cases.py`: automated test suite
 - `tests/test_results.txt`: latest saved test run
 - `tests/experiment_results.txt`: latest UCS/A* comparison table
-- `Phase/`: the submitted Phase 1 proposal and Phase 2 report (they describe the earlier flat
-  file layout, before the source was grouped under `src/`)
+- `Phase/`: the submitted Phase 1 proposal, Phase 2 report and Phase 3 final report (the
+  earlier ones describe the flat file layout used before the source was grouped under `src/`)
 
 All Python source code is grouped under `src/`. The `gui` folder contains only the graphical
 interface; `algorithms` and `core` hold the search algorithms and shared project logic.
+
+## Map coordinates and place
+
+The network is placed on the campus of **Alamein International University in New Alamein
+City, Egypt** (about 30.8145 N, 28.9294 E), the university this course belongs to. Each
+station therefore carries two coordinate pairs in `data/stations.json`:
+
+- `x`, `y`: the abstract layout used by the search, the Tkinter canvas and the heuristic.
+- `lat`, `lon`: a display field read only by the map page.
+
+The latitude and longitude are **illustrative**. They are a uniform projection of the
+abstract `x`/`y` layout onto the campus area (0.0004 degrees per unit, roughly 40 to 45 m), so the
+shape of the network on the map is the same shape the GUI draws and the algorithms search.
+They are not surveyed positions, and the lines on the map are direct links between stations,
+not real walking paths. Nothing in the search reads `lat`/`lon`: the heuristic still uses
+`x`/`y`, so the routes, the costs, the expanded counts and the saved experiment output are
+identical with or without the map.
 
 ## Graph and costs
 Each connection has a numeric travel cost. A connection is two-way unless `one_way` is true.
