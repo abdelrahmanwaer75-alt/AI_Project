@@ -1,5 +1,7 @@
 """Automated checks for the PowerBank route finder (Phase 2 and Phase 3)."""
+import copy
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -12,6 +14,7 @@ from algorithms.heuristic import heuristic, heuristic_is_safe, heuristic_scale
 from algorithms.ucs import uniform_cost_search
 from core.experiment import compare_all_pairs, summarize
 from core.graph import build_graph, load_data
+from core.map_export import build_payload, render_html, write_map
 from core.route_analysis import enumerate_simple_routes, summarize_routes
 from core.validation import validate_available, validate_station_id
 
@@ -190,6 +193,59 @@ class RouteFinderTests(unittest.TestCase):
         self.assertGreater(summary["astar_fewer"], 0)
         self.assertEqual(summary["astar_more"], 0)
         self.assertLess(summary["astar_expanded"], summary["ucs_expanded"])
+
+    # ------------------------------------------------------------------
+    # Map output: another way to show a result, never a change to it.
+    # ------------------------------------------------------------------
+    def test_map_payload_covers_every_station_and_the_route(self):
+        result = uniform_cost_search(self.graph, "S1", "S6")
+        payload = build_payload(self.data, result["route"])
+        self.assertEqual(len(payload["stations"]), len(self.stations))
+        self.assertEqual(payload["route"], ["S1", "S2", "S3", "S6"])
+        for station in payload["stations"]:
+            source = self.stations[station["id"]]
+            self.assertAlmostEqual(station["lat"], source["lat"])
+            self.assertAlmostEqual(station["lon"], source["lon"])
+            # the abstract layout the search uses is carried through untouched
+            self.assertNotIn("x", station)
+        # the S7 self-connection has no geometry, so ten links are drawn and
+        # the two closed ones are marked as closed
+        self.assertEqual(len(payload["connections"]), 10)
+        self.assertEqual(sum(1 for link in payload["connections"] if not link["open"]), 2)
+
+    def test_map_html_shows_every_station_and_the_chosen_route(self):
+        result = a_star_search(self.graph, self.stations, "S1", "S6")
+        html = render_html(build_payload(self.data, result["route"]), results=[("A*", result)])
+        self.assertIn('"route":["S1","S2","S3","S6"]', html)
+        for station_id in self.stations:
+            self.assertIn('"id":"{}"'.format(station_id), html)
+        self.assertIn("Main Gate (S1)", html)
+        self.assertIn("leaflet", html.lower())
+        self.assertIn("Total cost", html)
+
+    def test_map_export_leaves_the_data_and_x_y_untouched(self):
+        before = copy.deepcopy(self.data)
+        with tempfile.TemporaryDirectory() as folder:
+            path = write_map(self.data, ["S1", "S2", "S3", "S6"], Path(folder) / "map.html")
+            self.assertTrue(path.exists())
+            self.assertIn('"id":"S6"', path.read_text(encoding="utf-8"))
+        self.assertEqual(self.data, before)
+        for station_id, info in self.data["stations"].items():
+            self.assertEqual(info["x"], before["stations"][station_id]["x"])
+            self.assertEqual(info["y"], before["stations"][station_id]["y"])
+
+    def test_map_rejects_a_station_without_coordinates(self):
+        data = copy.deepcopy(self.data)
+        del data["stations"]["S3"]["lat"]
+        with self.assertRaises(ValueError):
+            build_payload(data, ["S1", "S6"])
+
+    def test_map_escapes_station_names(self):
+        data = copy.deepcopy(self.data)
+        data["stations"]["S2"]["name"] = "<b>Library</b>"
+        html = render_html(build_payload(data, ["S1", "S2"]))
+        self.assertNotIn("<b>Library</b>", html)
+        self.assertIn("&lt;b&gt;Library&lt;/b&gt;", html)
 
 
 class TeeStream:

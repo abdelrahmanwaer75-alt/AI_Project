@@ -4,6 +4,11 @@ test_astar_saves_expansions_overall (__main__.RouteFinderTests) ... ok
 test_closed_station_is_unavailable_and_unreachable (__main__.RouteFinderTests) ... ok
 test_connection_to_unknown_station_is_rejected (__main__.RouteFinderTests) ... ok
 test_disconnected_station_reports_no_route (__main__.RouteFinderTests) ... ok
+test_map_escapes_station_names (__main__.RouteFinderTests) ... ok
+test_map_export_leaves_the_data_and_x_y_untouched (__main__.RouteFinderTests) ... ok
+test_map_html_shows_every_station_and_the_chosen_route (__main__.RouteFinderTests) ... ok
+test_map_payload_covers_every_station_and_the_route (__main__.RouteFinderTests) ... ok
+test_map_rejects_a_station_without_coordinates (__main__.RouteFinderTests) ... ok
 test_negative_edge_cost_is_rejected (__main__.RouteFinderTests) ... ok
 test_non_numeric_edge_cost_is_rejected (__main__.RouteFinderTests) ... ok
 test_normal_route_library_to_medical_point (__main__.RouteFinderTests) ... ok
@@ -17,6 +22,6 @@ test_scaled_heuristic_is_admissible_for_every_pair (__main__.RouteFinderTests) .
 test_unknown_station_is_rejected_by_search (__main__.RouteFinderTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 17 tests in 0.002s
+Ran 22 tests in 0.006s
 
 OK
